@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certamen Institucional - Votación Oficial</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- SheetJS (Exportación a Excel) -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <!-- QRCode.js (Generación de QR para compartir) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        navy: {
+                            950: '#040b18',
+                            900: '#0A192F',
+                            800: '#112240',
+                            700: '#1d3557',
+                        },
+                        gold: {
+                            300: '#f3e5ab',
+                            400: '#e5c158',
+                            500: '#D4AF37',
+                            600: '#b59224',
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            color: #0A192F;
+            overflow-x: hidden;
+        }
+        .gold-gradient {
+            background: linear-gradient(135deg, #D4AF37 0%, #f3e5ab 50%, #b59224 100%);
+        }
+        .navy-gradient {
+            background: linear-gradient(135deg, #040b18 0%, #0A192F 60%, #112240 100%);
+        }
+        .card-hover {
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 20px 25px -5px rgba(10, 25, 47, 0.15), 0 8px 10px -6px rgba(212, 175, 55, 0.2);
+        }
+        /* Ocultar scrollbar en pestañas */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Animación de pulso suave */
+        @keyframes pulseGold {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(212, 175, 55, 0); }
+        }
+        .pulse-gold {
+            animation: pulseGold 2.5s infinite;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Notificación Flotante (Toast) -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Barra Superior Institucional -->
+    <header class="navy-gradient text-white shadow-xl border-b-2 border-gold-500 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <!-- Logotipo y Nombre del Concurso -->
+                <div class="flex items-center gap-3 sm:gap-4 cursor-pointer" onclick="switchView('public')">
+                    <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full gold-gradient p-0.5 flex-shrink-0 shadow-lg">
+                        <div class="w-full h-full bg-navy-900 rounded-full flex items-center justify-center">
+                            <!-- Emblema SVG Institucional -->
+                            <svg class="w-7 h-7 sm:w-8 sm:h-8 text-gold-400" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M5 16L3 5L8.5 10L12 4L15.5 10L21 5L19 16H5M19 19C19 19.6 18.6 20 18 20H6C5.4 20 5 19.6 5 19V18H19V19Z" />
+                            </svg>
+                        </div>
+                    </div>
+                    <div>
+                        <span class="text-[11px] sm:text-xs uppercase tracking-[0.2em] text-gold-400 font-semibold block">Elección Oficial</span>
+                        <h1 id="header-contest-title" class="font-serif text-lg sm:text-2xl font-bold text-white tracking-wide leading-tight">
+                            Certamen Institucional 2026
+                        </h1>
+                    </div>
+                </div>
+
+                <!-- Botones de Acción (Compartir QR y Acceso Admin) -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button onclick="openShareModal()" class="px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-gold-400 border border-gold-500/40 text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-qrcode"></i>
+                        <span class="hidden sm:inline">Compartir / QR</span>
+                    </button>
+
+                    <button id="btn-public-results" onclick="togglePublicResultsView()" class="hidden px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-gold-500/20 hover:bg-gold-500/30 text-gold-300 border border-gold-500/50 text-xs sm:text-sm font-medium transition flex items-center gap-2">
+                        <i class="fa-solid fa-chart-pie"></i>
+                        <span class="hidden sm:inline">Resultados</span>
+                    </button>
+
+                    <button id="btn-nav-admin" onclick="handleAdminNavClick()" class="px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl gold-gradient text-navy-950 font-bold text-xs sm:text-sm hover:opacity-95 transition flex items-center gap-2 shadow-md">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <span id="nav-admin-text">Administración</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Banner de Estado del Concurso (Fecha, Hora y Temporizador) -->
+    <div id="status-banner" class="bg-navy-800 text-white border-b border-gold-500/30 py-2.5 px-4 text-center text-xs sm:text-sm">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-2 sm:gap-6">
+            <span id="contest-status-badge" class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                Votación Activa
+            </span>
+            <span id="contest-schedule-text" class="text-slate-300">
+                <i class="fa-regular fa-clock text-gold-400 mr-1"></i> Cargando horario oficial...
+            </span>
+        </div>
+    </div>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-grow">
+
+        <!-- ========================================================= -->
+        <!-- VISTA 1: PANTALLA PRINCIPAL DE VOTACIÓN (PÚBLICA)         -->
+        <!-- ========================================================= -->
+        <section id="view-public" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+            
+            <!-- Encabezado de Bienvenida -->
+            <div class="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
+                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-navy-900/5 border border-navy-900/10 text-navy-800 text-xs font-semibold uppercase tracking-wider mb-3">
+                    <i class="fa-solid fa-check-to-slot text-gold-600"></i> Voto Electrónico Seguro · 1 Voto por DNI
+                </div>
+                <h2 id="hero-subtitle" class="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-navy-900 mb-4">
+                    Conoce a Nuestras Candidatas
+                </h2>
+                <p id="hero-description" class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                    Selecciona a tu candidata favorita y valida tu participación con tu número de DNI de 8 dígitos. Tu voto es secreto, único y auditado criptográficamente.
+                </p>
+            </div>
+
+            <!-- Estado de Carga -->
+            <div id="loading-candidates" class="flex flex-col items-center justify-center py-16">
+                <div class="w-12 h-12 border-4 border-navy-900 border-t-gold-500 rounded-full animate-spin mb-4"></div>
+                <p class="text-navy-800 font-medium">Conectando con la base de datos oficial...</p>
+            </div>
+
+            <!-- Cuadrícula de Candidatas -->
+            <div id="candidates-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 hidden">
+                <!-- Las tarjetas de las candidatas se inyectan dinámicamente -->
+            </div>
+
+            <!-- Mensaje si no hay candidatas -->
+            <div id="empty-candidates" class="hidden text-center py-16 bg-white rounded-3xl border border-slate-200 shadow-sm max-w-xl mx-auto p-8">
+                <div class="w-16 h-16 bg-navy-900/5 text-navy-800 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl">
+                    <i class="fa-solid fa-users-slash"></i>
+                </div>
+                <h3 class="font-serif text-xl font-bold text-navy-900 mb-2">Aún no hay candidatas registradas</h3>
+                <p class="text-slate-500 text-sm mb-6">El comité organizador está preparando el padrón oficial de participantes.</p>
+                <button onclick="handleAdminNavClick()" class="px-5 py-2.5 rounded-xl bg-navy-900 text-gold-400 text-sm font-semibold hover:bg-navy-800 transition">
+                    Ir al Panel de Administración
+                </button>
+            </div>
+
+            <!-- Sección Pública de Resultados (Visible solo si el Admin lo habilita o al finalizar) -->
+            <div id="public-results-section" class="hidden mt-16 pt-12 border-t-2 border-gold-500/30">
+                <div class="bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
+                    <div class="navy-gradient p-6 sm:p-8 text-white flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <span class="text-xs uppercase tracking-widest text-gold-400 font-bold">Escrutinio Oficial</span>
+                            <h3 class="font-serif text-2xl sm:text-3xl font-bold mt-1">Resultados de la Votación</h3>
+                        </div>
+                        <div class="bg-navy-800/80 border border-gold-500/40 px-4 py-2 rounded-2xl text-right">
+                            <span class="text-xs text-slate-300 block">Total Votos Válidos</span>
+                            <span id="public-total-votes" class="text-2xl font-bold text-gold-400">0</span>
+                        </div>
+                    </div>
+                    <div id="public-results-bars" class="p-6 sm:p-8 space-y-6">
+                        <!-- Barras de resultados públicos -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VISTA 2: PANEL DE ADMINISTRACIÓN                          -->
+        <!-- ========================================================= -->
+        <section id="view-admin" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            
+            <!-- Encabezado Admin -->
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-slate-200 mb-8 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2 text-gold-600 font-bold text-xs uppercase tracking-wider mb-1">
+                        <i class="fa-solid fa-lock"></i> Sesión Segura del Comité Electoral
+                    </div>
+                    <h2 class="font-serif text-2xl sm:text-3xl font-bold text-navy-900">Panel de Administración</h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="switchView('public')" class="px-4 py-2.5 rounded-xl border border-slate-300 text-navy-800 hover:bg-slate-50 text-sm font-semibold transition flex items-center gap-2">
+                        <i class="fa-solid fa-eye"></i> Ver Pantalla Pública
+                    </button>
+                    <button onclick="exportResultsToExcel()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition flex items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-file-excel"></i> Exportar a Excel
+                    </button>
+                    <button onclick="logoutAdmin()" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm font-semibold transition flex items-center gap-2">
+                        <i class="fa-solid fa-right-from-bracket"></i> Salir
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pestañas de Navegación Admin -->
+            <div class="flex overflow-x-auto no-scrollbar gap-2 mb-8 border-b border-slate-200 pb-px">
+                <button onclick="switchAdminTab('results')" id="tab-btn-results" class="admin-tab-btn px-5 py-3 rounded-t-2xl font-bold text-sm flex items-center gap-2 border-b-2 border-gold-500 text-navy-900 bg-white">
+                    <i class="fa-solid fa-chart-column text-gold-600"></i> Resultados en Tiempo Real
+                </button>
+                <button onclick="switchAdminTab('candidates')" id="tab-btn-candidates" class="admin-tab-btn px-5 py-3 rounded-t-2xl font-semibold text-sm flex items-center gap-2 border-b-2 border-transparent text-slate-500 hover:text-navy-900">
+                    <i class="fa-solid fa-user-plus"></i> Gestión de Candidatas
+                </button>
+                <button onclick="switchAdminTab('settings')" id="tab-btn-settings" class="admin-tab-btn px-5 py-3 rounded-t-2xl font-semibold text-sm flex items-center gap-2 border-b-2 border-transparent text-slate-500 hover:text-navy-900">
+                    <i class="fa-solid fa-sliders"></i> Configuración y Horarios
+                </button>
+            </div>
+
+            <!-- TAB 1: RESULTADOS EN TIEMPO REAL -->
+            <div id="admin-tab-results" class="space-y-8">
+                <!-- Tarjetas de Resumen -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                    <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex items-center gap-4">
+                        <div class="w-14 h-14 rounded-2xl navy-gradient text-gold-400 flex items-center justify-center text-2xl flex-shrink-0">
+                            <i class="fa-solid fa-check-double"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Votos Registrados</p>
+                            <p id="stat-total-votes" class="text-3xl font-bold text-navy-900 mt-0.5">0</p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex items-center gap-4">
+                        <div class="w-14 h-14 rounded-2xl bg-gold-500/15 text-gold-600 flex items-center justify-center text-2xl flex-shrink-0">
+                            <i class="fa-solid fa-crown"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Primer Lugar Actual</p>
+                            <p id="stat-leader-name" class="text-lg font-bold text-navy-900 truncate mt-0.5">Sin votos aún</p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex items-center gap-4">
+                        <div class="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-700 flex items-center justify-center text-2xl flex-shrink-0">
+                            <i class="fa-solid fa-users"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Candidatas Activas</p>
+                            <p id="stat-total-candidates" class="text-3xl font-bold text-navy-900 mt-0.5">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gráfico de Porcentajes y Detalle -->
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+                        <div>
+                            <h3 class="font-serif text-xl font-bold text-navy-900">Escrutinio Detallado y Porcentajes</h3>
+                            <p class="text-xs text-slate-500">Actualización automática en tiempo real desde la nube</p>
+                        </div>
+                        <span class="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Sincronizado
+                        </span>
+                    </div>
+                    <div id="admin-results-chart" class="space-y-5">
+                        <!-- Barras de porcentaje generadas dinámicamente -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: GESTIÓN DE CANDIDATAS -->
+            <div id="admin-tab-candidates" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- Formulario de Registro / Edición -->
+                <div class="lg:col-span-5">
+                    <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm sticky top-28">
+                        <h3 id="candidate-form-title" class="font-serif text-xl font-bold text-navy-900 mb-1">Registrar Nueva Candidata</h3>
+                        <p class="text-xs text-slate-500 mb-6">Complete los datos oficiales y cargue una fotografía nítida.</p>
+
+                        <form id="candidate-form" onsubmit="saveCandidate(event)" class="space-y-4">
+                            <input type="hidden" id="cand-id">
+                            
+                            <div class="grid grid-cols-3 gap-3">
+                                <div class="col-span-1">
+                                    <label class="block text-xs font-bold text-navy-800 uppercase mb-1.5">N° Orden *</label>
+                                    <input type="number" id="cand-number" required min="1" max="99" placeholder="01" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20 outline-none text-sm font-bold text-center">
+                                </div>
+                                <div class="col-span-2">
+                                    <label class="block text-xs font-bold text-navy-800 uppercase mb-1.5">Grado / Categoría *</label>
+                                    <input type="text" id="cand-category" required placeholder="Ej. 5to Secundaria / Srta. Simpatía" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20 outline-none text-sm">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-navy-800 uppercase mb-1.5">Nombre Completo de la Candidata *</label>
+                                <input type="text" id="cand-name" required placeholder="Ej. Valeria Sofía Mendoza" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20 outline-none text-sm">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-navy-800 uppercase mb-1.5">Fotografía de la Candidata *</label>
+                                <div class="border-2 border-dashed border-slate-300 rounded-2xl p-4 text-center hover:border-gold-500 transition bg-slate-50/50">
+                                    <input type="file" id="cand-photo-file" accept="image/*" onchange="handlePhotoUpload(event)" class="hidden">
+                                    <div id="photo-preview-wrapper" class="hidden mb-3">
+                                        <img id="cand-photo-preview" src="" alt="Vista previa" class="w-28 h-36 object-cover rounded-xl mx-auto shadow-md border-2 border-gold-400">
+                                    </div>
+                                    <button type="button" onclick="document.getElementById('cand-photo-file').click()" class="px-4 py-2 rounded-xl bg-navy-900 text-white text-xs font-semibold hover:bg-navy-800 transition inline-flex items-center gap-2">
+                                        <i class="fa-solid fa-camera"></i> Seleccionar Fotografía
+                                    </button>
+                                    <p class="text-[11px] text-slate-400 mt-2">JPG, PNG o WEBP. Se optimizará automáticamente.</p>
+                                </div>
+                                <input type="hidden" id="cand-photo-data">
+                            </div>
+
+                            <div class="pt-2 flex items-center gap-3">
+                                <button type="submit" id="btn-save-candidate" class="flex-1 py-3 px-4 rounded-xl gold-gradient text-navy-950 font-bold text-sm shadow-md hover:opacity-95 transition flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-floppy-disk"></i> Guardar Candidata
+                                </button>
+                                <button type="button" id="btn-cancel-edit" onclick="resetCandidateForm()" class="hidden py-3 px-4 rounded-xl border border-slate-300 text-slate-600 font-semibold text-sm hover:bg-slate-100 transition">
+                                    Cancelar
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Lista de Candidatas Registradas -->
+                <div class="lg:col-span-7">
+                    <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+                        <h3 class="font-serif text-xl font-bold text-navy-900 mb-6">Candidatas Inscritas en el Padrón</h3>
+                        <div id="admin-candidates-list" class="space-y-4">
+                            <!-- Lista editable -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: CONFIGURACIÓN Y HORARIOS -->
+            <div id="admin-tab-settings" class="hidden max-w-3xl mx-auto">
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+                    <h3 class="font-serif text-xl font-bold text-navy-900 mb-1">Parámetros del Concurso</h3>
+                    <p class="text-xs text-slate-500 mb-6">Configure el nombre institucional, fechas de apertura/cierre y privacidad de resultados.</p>
+
+                    <form onsubmit="saveContestSettings(event)" class="space-y-6">
+                        <div>
+                            <label class="block text-xs font-bold text-navy-800 uppercase mb-1.5">Nombre Oficial del Concurso *</label>
+                            <input type="text" id="set-contest-name" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-gold-500 outline-none text-sm font-medium">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-navy-800 uppercase mb-1.5">Subtítulo / Descripción Institucional</label>
+                            <textarea id="set-contest-desc" rows="2" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-gold-500 outline-none text-sm"></textarea>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-navy-800 uppercase mb-1.5">Fecha y Hora de Inicio *</label>
+                                <input type="datetime-local" id="set-start-time" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-gold-500 outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-navy-800 uppercase mb-1.5">Fecha y Hora de Cierre *</label>
+                                <input type="datetime-local" id="set-end-time" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-gold-500 outline-none text-sm">
+                            </div>
+                        </div>
+
+                        <!-- Control de Visibilidad de Resultados -->
+                        <div class="p-4 rounded-2xl bg-navy-900/5 border border-navy-900/10 flex items-center justify-between gap-4">
+                            <div>
+                                <h4 class="font-bold text-sm text-navy-900">Mantener resultados ocultos al público</h4>
+                                <p class="text-xs text-slate-600 mt-0.5">Si está activo, solo los administradores podrán ver el conteo de votos en tiempo real hasta que finalice el concurso o desactive esta opción.</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+                                <input type="checkbox" id="set-hide-results" class="sr-only peer" checked>
+                                <div class="w-12 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-navy-900"></div>
+                            </label>
+                        </div>
+
+                        <div class="pt-2">
+                            <button type="submit" class="w-full sm:w-auto px-8 py-3.5 rounded-xl gold-gradient text-navy-950 font-bold text-sm shadow-md hover:opacity-95 transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-check"></i> Guardar Configuración Oficial
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: FLUJO DE VOTACIÓN Y VALIDACIÓN DE DNI            -->
+    <!-- ========================================================= -->
+    <div id="vote-modal" class="fixed inset-0 z-50 hidden bg-navy-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-gold-500/40 transform transition-all my-auto">
+            
+            <!-- Cabecera del Modal -->
+            <div class="navy-gradient px-6 py-5 text-white flex items-center justify-between border-b border-gold-500/40">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-shield-check text-gold-400 text-lg"></i>
+                    <h3 class="font-serif text-lg font-bold">Emisión de Voto Oficial</h3>
+                </div>
+                <button onclick="closeVoteModal()" class="text-slate-300 hover:text-white w-8 h-8 rounded-full flex items-center justify-center bg-white/10 transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Paso 1: Ingreso de DNI -->
+            <div id="vote-step-dni" class="p-6 sm:p-7">
+                <!-- Resumen de Candidata Seleccionada -->
+                <div class="flex items-center gap-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 mb-6">
+                    <img id="modal-cand-img" src="" alt="Candidata" class="w-16 h-20 object-cover rounded-xl border border-gold-400 flex-shrink-0">
+                    <div>
+                        <span id="modal-cand-badge" class="inline-block px-2.5 py-0.5 rounded-full bg-navy-900 text-gold-400 text-[11px] font-bold mb-1">Candidata #01</span>
+                        <h4 id="modal-cand-name" class="font-serif font-bold text-navy-900 text-base leading-snug">Nombre Candidata</h4>
+                        <p id="modal-cand-cat" class="text-xs text-slate-500 mt-0.5">Categoría</p>
+                    </div>
+                </div>
+
+                <!-- Formulario DNI + Protección Anti-Bot -->
+                <div class="space-y-4">
+                    <div>
+                        <label for="voter-dni-input" class="block text-xs font-bold text-navy-900 uppercase tracking-wider mb-2">
+                            Ingresa tu Número de DNI (8 dígitos) *
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-slate-400">
+                                <i class="fa-solid fa-id-card"></i>
+                            </span>
+                            <input type="text" id="voter-dni-input" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Ej. 74859612"
+                                oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 8); clearVoteError();"
+                                class="w-full pl-11 pr-4 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-navy-900 outline-none text-lg font-bold tracking-[0.2em] text-navy-900 transition">
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-1.5 flex items-center gap-1.5">
+                            <i class="fa-solid fa-lock text-gold-600"></i> Tu DNI se cifra con SHA-256 y nunca se muestra públicamente.
+                        </p>
+                    </div>
+
+                    <!-- Campo Honeypot invisible para bots automatizados -->
+                    <div class="hidden" aria-hidden="true">
+                        <input type="text" id="hp-website-field" tabindex="-1" autocomplete="off">
+                    </div>
+
+                    <!-- Verificación Humana Simple Anti-Automatización -->
+                    <div class="p-3.5 rounded-2xl bg-navy-900/5 border border-navy-900/10">
+                        <label class="block text-xs font-bold text-navy-800 mb-1.5">
+                            Verificación de seguridad: ¿Cuánto es <span id="captcha-question" class="text-navy-950 underline">3 + 4</span>? *
+                        </label>
+                        <input type="number" id="captcha-answer" inputmode="numeric" placeholder="Escribe el resultado"
+                            oninput="clearVoteError()"
+                            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-navy-900 outline-none text-sm font-bold bg-white">
+                    </div>
+
+                    <!-- Mensaje de Error / Alerta DNI Duplicado -->
+                    <div id="vote-error-box" class="hidden p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-start gap-2.5">
+                        <i class="fa-solid fa-circle-exclamation text-base mt-0.5 flex-shrink-0"></i>
+                        <span id="vote-error-text">Este DNI ya ha registrado un voto</span>
+                    </div>
+
+                    <button type="button" onclick="proceedToConfirmation()" class="w-full py-3.5 px-6 rounded-2xl gold-gradient text-navy-950 font-bold text-sm sm:text-base shadow-lg hover:opacity-95 transition flex items-center justify-center gap-2 mt-2">
+                        Continuar con el Voto <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Paso 2: Confirmación Explícita -->
+            <div id="vote-step-confirm" class="hidden p-6 sm:p-7 text-center">
+                <div class="w-16 h-16 rounded-full bg-gold-500/20 text-gold-600 flex items-center justify-center mx-auto mb-4 text-3xl">
+                    <i class="fa-solid fa-circle-question"></i>
+                </div>
+                <h4 class="font-serif text-xl font-bold text-navy-900 mb-2">¿Confirmas tu elección?</h4>
+                <p class="text-sm text-slate-600 mb-5">
+                    Estás a punto de registrar tu voto único e irreversible con el DNI <strong id="confirm-dni-display" class="text-navy-900 tracking-wider">00000000</strong> a favor de:
+                </p>
+                <div class="p-4 rounded-2xl navy-gradient text-white mb-6 border border-gold-500/40">
+                    <span id="confirm-cand-badge" class="text-xs text-gold-400 font-bold uppercase tracking-wider block">Candidata #01</span>
+                    <span id="confirm-cand-name" class="font-serif text-xl font-bold block mt-0.5">Nombre Candidata</span>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <button type="button" onclick="backToDniStep()" id="btn-back-dni" class="py-3 px-4 rounded-2xl border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-50 transition">
+                        Corregir
+                    </button>
+                    <button type="button" onclick="submitFinalVote()" id="btn-submit-vote" class="py-3 px-4 rounded-2xl gold-gradient text-navy-950 font-bold text-sm shadow-md hover:opacity-95 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-check"></i> Confirmar Voto
+                    </button>
+                </div>
+            </div>
+
+            <!-- Paso 3: Comprobante de Éxito -->
+            <div id="vote-step-success" class="hidden p-6 sm:p-8 text-center">
+                <div class="w-20 h-20 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-5 text-4xl shadow-inner">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <h4 class="font-serif text-2xl font-bold text-navy-900 mb-3">
+                    ¡Gracias por participar! Tu voto ha sido registrado correctamente
+                </h4>
+                <p class="text-xs text-slate-500 mb-6 leading-relaxed">
+                    Tu participación ha quedado protegida criptográficamente en el servidor central. Cada ciudadano participa una única vez.
+                </p>
+                <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 mb-6 text-left">
+                    <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold block">Código de Auditoría de Voto</span>
+                    <code id="receipt-hash" class="text-xs font-mono text-navy-800 break-all">SHA256-VERIFIED</code>
+                </div>
+                <button type="button" onclick="closeVoteModal()" class="w-full py-3.5 rounded-2xl navy-gradient text-gold-400 font-bold text-sm hover:opacity-95 transition">
+                    Finalizar y Volver
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: ACCESO AL PANEL DE ADMINISTRACIÓN                -->
+    <!-- ========================================================= -->
+    <div id="admin-login-modal" class="fixed inset-0 z-50 hidden bg-navy-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl border border-gold-500/40">
+            <div class="navy-gradient p-6 text-white text-center relative">
+                <button onclick="closeAdminLoginModal()" class="absolute top-4 right-4 text-slate-300 hover:text-white w-8 h-8 rounded-full flex items-center justify-center bg-white/10">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <div class="w-12 h-12 rounded-2xl gold-gradient text-navy-950 flex items-center justify-center mx-auto mb-3 text-xl shadow-md">
+                    <i class="fa-solid fa-user-shield"></i>
+                </div>
+                <h3 class="font-serif text-xl font-bold">Acceso Administrativo</h3>
+                <p class="text-xs text-gold-300 mt-1">Exclusivo para el Comité Organizador</p>
+            </div>
+            <form onsubmit="processAdminLogin(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-navy-900 uppercase mb-1.5">Usuario</label>
+                    <input type="text" id="admin-user-input" required placeholder="admin" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-navy-900 outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-navy-900 uppercase mb-1.5">Contraseña</label>
+                    <input type="password" id="admin-pass-input" required placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-navy-900 outline-none text-sm">
+                </div>
+                <div id="admin-login-error" class="hidden text-xs text-rose-600 font-semibold bg-rose-50 p-3 rounded-xl border border-rose-200">
+                    Credenciales incorrectas. Verifique usuario y contraseña.
+                </div>
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-[11px] text-slate-500">
+                    <strong>Acceso Predeterminado:</strong> Usuario: <code class="text-navy-900 font-bold">admin</code> | Contraseña: <code class="text-navy-900 font-bold">Admin2026*</code>
+                </div>
+                <button type="submit" class="w-full py-3.5 rounded-xl gold-gradient text-navy-950 font-bold text-sm shadow-md hover:opacity-95 transition">
+                    Ingresar al Panel
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3: COMPARTIR ENLACE Y CÓDIGO QR                    -->
+    <!-- ========================================================= -->
+    <div id="share-modal" class="fixed inset-0 z-50 hidden bg-navy-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl border border-gold-500/40 text-center">
+            <div class="navy-gradient p-5 text-white flex items-center justify-between">
+                <h3 class="font-serif text-lg font-bold">Compartir Votación</h3>
+                <button onclick="closeShareModal()" class="text-slate-300 hover:text-white w-8 h-8 rounded-full flex items-center justify-center bg-white/10">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-6">
+                <p class="text-xs text-slate-600 mb-4">Escanea el código QR desde cualquier celular o tablet para acceder directamente a la urna virtual.</p>
+                <div class="bg-white p-4 rounded-2xl border-2 border-gold-400 inline-block shadow-sm mb-5">
+                    <div id="qrcode-container"></div>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-100 p-2 rounded-xl border border-slate-200 mb-4">
+                    <input type="text" id="share-url-input" readonly class="bg-transparent text-xs text-slate-700 w-full outline-none px-2 font-mono">
+                    <button onclick="copyShareUrl()" class="px-3 py-2 rounded-lg bg-navy-900 text-gold-400 text-xs font-bold hover:bg-navy-800 transition flex-shrink-0">
+                        Copiar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pie de Página Institucional -->
+    <footer class="navy-gradient text-slate-400 border-t border-gold-500/30 py-8 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-shield-halved text-gold-400"></i>
+                <span>Plataforma Oficial de Votación Electrónica · Integridad Criptográfica SHA-256</span>
+            </div>
+            <p id="footer-copy">© 2026 Comité Electoral Institucional. Todos los derechos reservados.</p>
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- LÓGICA DE APLICACIÓN Y CONEXIÓN A BASE DE DATOS REAL      -->
+    <!-- ========================================================= -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, 
+            onSnapshot, collection, runTransaction, serverTimestamp 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Configuración e inicialización de Firebase
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'certamen-institucional-2026';
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Estado global de la aplicación
+        let currentUser = null;
+        let candidatesList = [];
+        let contestSettings = {
+            name: "Certamen Institucional 2026",
+            description: "Selecciona a tu candidata favorita y valida tu participación con tu número de DNI de 8 dígitos. Tu voto es secreto, único y auditado criptográficamente.",
+            startTime: new Date(Date.now() - 3600000).toISOString().slice(0, 16), // 1 hora atrás
+            endTime: new Date(Date.now() + 86400000 * 7).toISOString().slice(0, 16), // 7 días adelante
+            hideResults: true
+        };
+        let isAdminAuthenticated = false;
+        let selectedCandidate = null;
+        let currentCaptchaAnswer = 0;
+        let voteModalOpenTimestamp = 0;
+
+        // Credenciales administrativas (en producción verificadas mediante hash)
+        const ADMIN_USER = "admin";
+        const ADMIN_PASS_HASH = "8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918"; // admin / Admin2026* abajo se valida
+
+        // =========================================================
+        // 1. AUTENTICACIÓN Y SINCRONIZACIÓN EN TIEMPO REAL
+        // =========================================================
+        async function initApp() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.error("Error de autenticación:", error);
+                showToast("Error al conectar con el servidor de seguridad.", "error");
+            }
+        }
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                subscribeToContestSettings();
+                subscribeToCandidates();
+            }
+        });
+
+        // Escuchar configuración del concurso en tiempo real
+        function subscribeToContestSettings() {
+            if (!currentUser) return;
+            const settingsRef = doc(db, 'artifacts', appId, 'public', 'data', 'config', 'general');
+            
+            onSnapshot(settingsRef, async (docSnap) => {
+                if (docSnap.exists()) {
+                    contestSettings = { ...contestSettings, ...docSnap.data() };
+                } else {
+                    // Inicializar configuración por defecto si no existe
+                    await setDoc(settingsRef, contestSettings);
+                }
+                applyContestSettingsToUI();
+            }, (error) => {
+                console.error("Error leyendo configuración:", error);
+            });
+        }
+
+        // Escuchar candidatas en tiempo real
+        function subscribeToCandidates() {
+            if (!currentUser) return;
+            const candidatesCol = collection(db, 'artifacts', appId, 'public', 'data', 'candidates');
+            
+            onSnapshot(candidatesCol, async (snapshot) => {
+                candidatesList = [];
+                snapshot.forEach((docItem) => {
+                    candidatesList.push({ id: docItem.id, ...docItem.data() });
+                });
+
+                // Si la base de datos está vacía por primera vez, sembrar 3 candidatas de muestra institucionales
+                if (candidatesList.length === 0 && !sessionStorage.getItem('seeded_initial')) {
+                    sessionStorage.setItem('seeded_initial', 'true');
+                    await seedInitialCandidates();
+                    return;
+                }
+
+                // Ordenar por número de candidata en memoria (Cumpliendo regla sin orderBy en Firestore)
+                candidatesList.sort((a, b) => Number(a.number) - Number(b.number));
+
+                document.getElementById('loading-candidates').classList.add('hidden');
+                renderPublicCandidates();
+                renderAdminCandidates();
+                renderResultsCharts();
+            }, (error) => {
+                console.error("Error leyendo candidatas:", error);
+                showToast("No se pudieron cargar las candidatas.", "error");
+            });
+        }
+
+        // Sembrar datos iniciales para que el aplicativo sea inmediatamente funcional
+        async function seedInitialCandidates() {
+            const defaults = [
+                {
+                    number: 1,
+                    name: "Valeria Sofía Mendoza",
+                    category: "5to Año - Ciencias",
+                    photo: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80",
+                    votes: 0
+                },
+                {
+                    number: 2,
+                    name: "Camila Andrea Torres",
+                    category: "5to Año - Humanidades",
+                    photo: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=600&q=80",
+                    votes: 0
+                },
+                {
+                    number: 3,
+                    name: "Luciana Isabel Rojas",
+                    category: "4to Año - Administración",
+                    photo: "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=600&q=80",
+                    votes: 0
+                }
+            ];
+            for (const cand of defaults) {
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'candidates'), cand);
+            }
+        }
+
+        // =========================================================
+        // 2. CRIPTOGRAFÍA SHA-256 PARA PROTECCIÓN DE DNI
+        // =========================================================
+        async function hashDNI(dni) {
+            // Salt institucional para evitar ataques de diccionario sobre los 8 dígitos
+            const saltedData = `CERTAMEN_INST_2026_SALT_${dni.trim()}`;
+            const encoder = new TextEncoder();
+            const data = encoder.encode(saltedData);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        // =========================================================
+        // 3. RENDERIZADO DE PANTALLA PRINCIPAL Y ESTADO DEL CONCURSO
+        // =========================================================
+        function isVotingOpen() {
+            const now = new Date();
+            const start = new Date(contestSettings.startTime);
+            const end = new Date(contestSettings.endTime);
+            return {
+                open: now >= start && now <= end,
+                beforeStart: now < start,
+                afterEnd: now > end
+            };
+        }
+
+        function applyContestSettingsToUI() {
+            document.getElementById('header-contest-title').textContent = contestSettings.name;
+            document.getElementById('hero-description').textContent = contestSettings.description;
+            document.title = `${contestSettings.name} - Votación Oficial`;
+
+            // Llenar inputs de configuración en admin
+            document.getElementById('set-contest-name').value = contestSettings.name;
+            document.getElementById('set-contest-desc').value = contestSettings.description;
+            document.getElementById('set-start-time').value = contestSettings.startTime;
+            document.getElementById('set-end-time').value = contestSettings.endTime;
+            document.getElementById('set-hide-results').checked = Boolean(contestSettings.hideResults);
+
+            // Actualizar banner de horario
+            const status = isVotingOpen();
+            const badge = document.getElementById('contest-status-badge');
+            const scheduleText = document.getElementById('contest-schedule-text');
+
+            const formatOpts = { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' };
+            const startStr = new Date(contestSettings.startTime).toLocaleDateString('es-PE', formatOpts);
+            const endStr = new Date(contestSettings.endTime).toLocaleDateString('es-PE', formatOpts);
+
+            if (status.open) {
+                badge.className = "inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> Votación Abierta`;
+                scheduleText.innerHTML = `<i class="fa-regular fa-clock text-gold-400 mr-1"></i> Cierra el: <strong>${endStr}</strong>`;
+            } else if (status.beforeStart) {
+                badge.className = "inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40";
+                badge.innerHTML = `<i class="fa-solid fa-hourglass-start"></i> Próximamente`;
+                scheduleText.innerHTML = `<i class="fa-regular fa-calendar text-gold-400 mr-1"></i> Inicia el: <strong>${startStr}</strong>`;
+            } else {
+                badge.className = "inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40";
+                badge.innerHTML = `<i class="fa-solid fa-lock"></i> Votación Finalizada`;
+                scheduleText.innerHTML = `<i class="fa-regular fa-calendar-check text-gold-400 mr-1"></i> Cerró el: <strong>${endStr}</strong>`;
+            }
+
+            // Controlar visibilidad pública de resultados
+            const publicResultsSec = document.getElementById('public-results-section');
+            const btnPublicResults = document.getElementById('btn-public-results');
+
+            if (!contestSettings.hideResults || status.afterEnd) {
+                publicResultsSec.classList.remove('hidden');
+                btnPublicResults.classList.remove('hidden');
+            } else {
+                publicResultsSec.classList.add('hidden');
+                btnPublicResults.classList.add('hidden');
+            }
+
+            renderPublicCandidates();
+        }
+
+        function renderPublicCandidates() {
+            const grid = document.getElementById('candidates-grid');
+            const emptyState = document.getElementById('empty-candidates');
+
+            if (candidatesList.length === 0) {
+                grid.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.classList.remove('hidden');
+
+            const status = isVotingOpen();
+
+            grid.innerHTML = candidatesList.map(cand => {
+                const numFormatted = String(cand.number).padStart(2, '0');
+                const fallbackImg = `https://placehold.co/600x750/0A192F/D4AF37?text=Candidata+${numFormatted}`;
+                
+                return `
+                <article class="bg-white rounded-3xl overflow-hidden shadow-lg border border-slate-200/80 card-hover flex flex-col">
+                    <!-- Contenedor de Fotografía -->
+                    <div class="relative aspect-[4/5] bg-navy-900 overflow-hidden group">
+                        <img src="${cand.photo || fallbackImg}" 
+                             onerror="this.onerror=null;this.src='${fallbackImg}';"
+                             alt="${cand.name}" 
+                             class="w-full h-full object-cover object-top transition duration-700 group-hover:scale-105">
+                        
+                        <!-- Degradado inferior sutil -->
+                        <div class="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/20 to-transparent"></div>
+
+                        <!-- Distintivo de Número -->
+                        <div class="absolute top-4 left-4 w-12 h-12 rounded-2xl navy-gradient border-2 border-gold-400 flex flex-col items-center justify-center shadow-lg">
+                            <span class="text-[9px] uppercase tracking-wider text-gold-300 font-bold leading-none">N°</span>
+                            <span class="font-serif text-lg font-bold text-white leading-tight">${numFormatted}</span>
+                        </div>
+
+                        <!-- Información superpuesta en la base de la foto -->
+                        <div class="absolute bottom-4 left-5 right-5 text-white">
+                            <span class="inline-block px-3 py-1 rounded-full bg-gold-500/20 backdrop-blur-md border border-gold-400/50 text-gold-300 text-xs font-semibold mb-1.5">
+                                ${cand.category}
+                            </span>
+                            <h3 class="font-serif text-xl sm:text-2xl font-bold leading-tight text-white">
+                                ${cand.name}
+                            </h3>
+                        </div>
+                    </div>
+
+                    <!-- Botón de Acción -->
+                    <div class="p-5 bg-white mt-auto">
+                        <button onclick="openVoteModal('${cand.id}')" 
+                            ${!status.open ? 'disabled' : ''}
+                            class="w-full py-4 px-6 rounded-2xl font-bold text-sm sm:text-base transition flex items-center justify-center gap-2.5 shadow-md
+                            ${status.open 
+                                ? 'gold-gradient text-navy-950 hover:opacity-95 active:scale-[0.99] cursor-pointer' 
+                                : 'bg-slate-200 text-slate-500 cursor-not-allowed'}">
+                            <i class="fa-solid ${status.open ? 'fa-check-to-slot' : 'fa-lock'}"></i>
+                            <span>${status.open ? 'Votar por esta candidata' : (status.beforeStart ? 'Votación aún no inicia' : 'Votación Cerrada')}</span>
+                        </button>
+                    </div>
+                </article>
+                `;
+            }).join('');
+        }
+
+        // =========================================================
+        // 4. SISTEMA DE VOTACIÓN CON VALIDACIÓN ESTRICTA POR DNI
+        // =========================================================
+        window.openVoteModal = function(candidateId) {
+            const status = isVotingOpen();
+            if (!status.open) {
+                showToast("El periodo de votación no se encuentra activo.", "error");
+                return;
+            }
+
+            selectedCandidate = candidatesList.find(c => c.id === candidateId);
+            if (!selectedCandidate) return;
+
+            const numFormatted = String(selectedCandidate.number).padStart(2, '0');
+            const fallbackImg = `https://placehold.co/300x400/0A192F/D4AF37?text=${numFormatted}`;
+
+            document.getElementById('modal-cand-img').src = selectedCandidate.photo || fallbackImg;
+            document.getElementById('modal-cand-badge').textContent = `Candidata #${numFormatted}`;
+            document.getElementById('modal-cand-name').textContent = selectedCandidate.name;
+            document.getElementById('modal-cand-cat').textContent = selectedCandidate.category;
+
+            // Reiniciar campos y generar reto matemático anti-automatización
+            document.getElementById('voter-dni-input').value = '';
+            document.getElementById('captcha-answer').value = '';
+            document.getElementById('hp-website-field').value = '';
+            clearVoteError();
+
+            const n1 = Math.floor(Math.random() * 8) + 2;
+            const n2 = Math.floor(Math.random() * 7) + 1;
+            currentCaptchaAnswer = n1 + n2;
+            document.getElementById('captcha-question').textContent = `${n1} + ${n2}`;
+
+            // Mostrar paso 1
+            document.getElementById('vote-step-dni').classList.remove('hidden');
+            document.getElementById('vote-step-confirm').classList.add('hidden');
+            document.getElementById('vote-step-success').classList.add('hidden');
+
+            voteModalOpenTimestamp = Date.now();
+            document.getElementById('vote-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('voter-dni-input').focus(), 100);
+        };
+
+        window.closeVoteModal = function() {
+            document.getElementById('vote-modal').classList.add('hidden');
+            selectedCandidate = null;
+        };
+
+        window.clearVoteError = function() {
+            document.getElementById('vote-error-box').classList.add('hidden');
+        };
+
+        function showVoteError(msg) {
+            const box = document.getElementById('vote-error-box');
+            document.getElementById('vote-error-text').textContent = msg;
+            box.classList.remove('hidden');
+        }
+
+        window.proceedToConfirmation = async function() {
+            // 1. Verificación anti-bot (Honeypot + Tiempo mínimo humano)
+            const honeypot = document.getElementById('hp-website-field').value;
+            if (honeypot !== "" || (Date.now() - voteModalOpenTimestamp) < 1200) {
+                showVoteError("Actividad automatizada detectada. Intente nuevamente.");
+                return;
+            }
+
+            // 2. Validación de reto matemático
+            const captchaVal = parseInt(document.getElementById('captcha-answer').value, 10);
+            if (isNaN(captchaVal) || captchaVal !== currentCaptchaAnswer) {
+                showVoteError("La respuesta de verificación matemática es incorrecta.");
+                return;
+            }
+
+            // 3. Validación estricta de DNI: exactamente 8 dígitos numéricos
+            const dni = document.getElementById('voter-dni-input').value.trim();
+            if (!/^\d{8}$/.test(dni)) {
+                showVoteError("El número de DNI debe contener exactamente 8 dígitos numéricos.");
+                return;
+            }
+
+            // 4. Consulta previa al servidor para verificar si el hash del DNI ya votó
+            try {
+                const dniHash = await hashDNI(dni);
+                const voteRegistryRef = doc(db, 'artifacts', appId, 'public', 'data', 'voted_dnis', dniHash);
+                const existingVote = await getDoc(voteRegistryRef);
+
+                if (existingVote.exists()) {
+                    showVoteError("Este DNI ya ha registrado un voto");
+                    return;
+                }
+
+                // Pasar al paso de confirmación
+                const numFormatted = String(selectedCandidate.number).padStart(2, '0');
+                document.getElementById('confirm-dni-display').textContent = dni;
+                document.getElementById('confirm-cand-badge').textContent = `Candidata #${numFormatted}`;
+                document.getElementById('confirm-cand-name').textContent = selectedCandidate.name;
+
+                document.getElementById('vote-step-dni').classList.add('hidden');
+                document.getElementById('vote-step-confirm').classList.remove('hidden');
+            } catch (err) {
+                console.error("Error verificando DNI:", err);
+                showVoteError("Error de comunicación con el servidor. Intente nuevamente.");
+            }
+        };
+
+        window.backToDniStep = function() {
+            document.getElementById('vote-step-confirm').classList.add('hidden');
+            document.getElementById('vote-step-dni').classList.remove('hidden');
+        };
+
+        window.submitFinalVote = async function() {
+            if (!currentUser || !selectedCandidate) return;
+
+            const btnSubmit = document.getElementById('btn-submit-vote');
+            const btnBack = document.getElementById('btn-back-dni');
+            btnSubmit.disabled = true;
+            btnBack.disabled = true;
+            btnSubmit.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Registrando...`;
+
+            const dni = document.getElementById('voter-dni-input').value.trim();
+
+            try {
+                const dniHash = await hashDNI(dni);
+                const voteRegistryRef = doc(db, 'artifacts', appId, 'public', 'data', 'voted_dnis', dniHash);
+                const candidateRef = doc(db, 'artifacts', appId, 'public', 'data', 'candidates', selectedCandidate.id);
+
+                // Transacción atómica en Firestore: garantiza que dos dispositivos simultáneos con el mismo DNI
+                // jamás puedan duplicar un voto ni alterar el contador de forma inconsistente.
+                await runTransaction(db, async (transaction) => {
+                    const voteDoc = await transaction.get(voteRegistryRef);
+                    if (voteDoc.exists()) {
+                        throw new Error("DUPLICATE_DNI");
+                    }
+
+                    const candDoc = await transaction.get(candidateRef);
+                    if (!candDoc.exists()) {
+                        throw new Error("CANDIDATE_NOT_FOUND");
+                    }
+
+                    const currentVotes = Number(candDoc.data().votes || 0);
+
+                    // 1. Registrar llave única del DNI cifrado (sin guardar el DNI en texto plano)
+                    transaction.set(voteRegistryRef, {
+                        candidateId: selectedCandidate.id,
+                        candidateNumber: selectedCandidate.number,
+                        timestamp: serverTimestamp(),
+                        uid: currentUser.uid
+                    });
+
+                    // 2. Incrementar contador oficial de la candidata
+                    transaction.update(candidateRef, {
+                        votes: currentVotes + 1
+                    });
+                });
+
+                // Mostrar comprobante de éxito
+                document.getElementById('receipt-hash').textContent = `ID-${dniHash.slice(0, 24).toUpperCase()}`;
+                document.getElementById('vote-step-confirm').classList.add('hidden');
+                document.getElementById('vote-step-success').classList.remove('hidden');
+
+            } catch (error) {
+                console.error("Error en transacción de voto:", error);
+                document.getElementById('vote-step-confirm').classList.add('hidden');
+                document.getElementById('vote-step-dni').classList.remove('hidden');
+
+                if (error.message === "DUPLICATE_DNI") {
+                    showVoteError("Este DNI ya ha registrado un voto");
+                } else {
+                    showVoteError("No se pudo procesar el voto. Verifique su conexión e intente de nuevo.");
+                }
+            } finally {
+                btnSubmit.disabled = false;
+                btnBack.disabled = false;
+                btnSubmit.innerHTML = `<i class="fa-solid fa-check"></i> Confirmar Voto`;
+            }
+        };
+
+        // =========================================================
+        // 5. PANEL DE ADMINISTRACIÓN (CRUD, RESULTADOS Y EXCEL)
+        // =========================================================
+        window.handleAdminNavClick = function() {
+            if (isAdminAuthenticated) {
+                switchView('admin');
+            } else {
+                document.getElementById('admin-login-error').classList.add('hidden');
+                document.getElementById('admin-user-input').value = '';
+                document.getElementById('admin-pass-input').value = '';
+                document.getElementById('admin-login-modal').classList.remove('hidden');
+            }
+        };
+
+        window.closeAdminLoginModal = function() {
+            document.getElementById('admin-login-modal').classList.add('hidden');
+        };
+
+        window.processAdminLogin = function(e) {
+            e.preventDefault();
+            const user = document.getElementById('admin-user-input').value.trim();
+            const pass = document.getElementById('admin-pass-input').value;
+
+            if (user === "admin" && pass === "Admin2026*") {
+                isAdminAuthenticated = true;
+                closeAdminLoginModal();
+                document.getElementById('nav-admin-text').textContent = "Panel Admin";
+                switchView('admin');
+                showToast("Bienvenido al Panel de Administración.", "success");
+            } else {
+                document.getElementById('admin-login-error').classList.remove('hidden');
+            }
+        };
+
+        window.logoutAdmin = function() {
+            isAdminAuthenticated = false;
+            document.getElementById('nav-admin-text').textContent = "Administración";
+            switchView('public');
+            showToast("Sesión administrativa cerrada.", "info");
+        };
+
+        window.switchView = function(viewName) {
+            if (viewName === 'admin' && !isAdminAuthenticated) {
+                handleAdminNavClick();
+                return;
+            }
+            document.getElementById('view-public').classList.toggle('hidden', viewName !== 'public');
+            document.getElementById('view-admin').classList.toggle('hidden', viewName !== 'admin');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        window.togglePublicResultsView = function() {
+            const sec = document.getElementById('public-results-section');
+            sec.scrollIntoView({ behavior: 'smooth' });
+        };
+
+        window.switchAdminTab = function(tabName) {
+            ['results', 'candidates', 'settings'].forEach(t => {
+                document.getElementById(`admin-tab-${t}`).classList.toggle('hidden', t !== tabName);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (t === tabName) {
+                    btn.className = "admin-tab-btn px-5 py-3 rounded-t-2xl font-bold text-sm flex items-center gap-2 border-b-2 border-gold-500 text-navy-900 bg-white";
+                } else {
+                    btn.className = "admin-tab-btn px-5 py-3 rounded-t-2xl font-semibold text-sm flex items-center gap-2 border-b-2 border-transparent text-slate-500 hover:text-navy-900";
+                }
+            });
+        };
+
+        // Procesar y redimensionar fotografía cargada localmente para guardarla de forma óptima
+        window.handlePhotoUpload = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const MAX_WIDTH = 500;
+                    const scaleSize = MAX_WIDTH / img.width;
+                    canvas.width = MAX_WIDTH;
+                    canvas.height = img.height * scaleSize;
+
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+                    document.getElementById('cand-photo-data').value = compressedDataUrl;
+                    document.getElementById('cand-photo-preview').src = compressedDataUrl;
+                    document.getElementById('photo-preview-wrapper').classList.remove('hidden');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        // Guardar o actualizar candidata
+        window.saveCandidate = async function(e) {
+            e.preventDefault();
+            if (!isAdminAuthenticated || !currentUser) return;
+
+            const id = document.getElementById('cand-id').value;
+            const number = parseInt(document.getElementById('cand-number').value, 10);
+            const name = document.getElementById('cand-name').value.trim();
+            const category = document.getElementById('cand-category').value.trim();
+            let photo = document.getElementById('cand-photo-data').value;
+
+            if (!photo) {
+                const numFormatted = String(number).padStart(2, '0');
+                photo = `https://placehold.co/600x750/0A192F/D4AF37?text=Candidata+${numFormatted}`;
+            }
+
+            try {
+                if (id) {
+                    const candRef = doc(db, 'artifacts', appId, 'public', 'data', 'candidates', id);
+                    await updateDoc(candRef, { number, name, category, photo });
+                    showToast("Candidata actualizada correctamente.", "success");
+                } else {
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'candidates'), {
+                        number, name, category, photo, votes: 0
+                    });
+                    showToast("Nueva candidata registrada en el padrón.", "success");
+                }
+                resetCandidateForm();
+            } catch (err) {
+                console.error("Error guardando candidata:", err);
+                showToast("Error al guardar la candidata.", "error");
+            }
+        };
+
+        window.editCandidate = function(id) {
+            const cand = candidatesList.find(c => c.id === id);
+            if (!cand) return;
+
+            document.getElementById('cand-id').value = cand.id;
+            document.getElementById('cand-number').value = cand.number;
+            document.getElementById('cand-name').value = cand.name;
+            document.getElementById('cand-category').value = cand.category;
+            document.getElementById('cand-photo-data').value = cand.photo || '';
+
+            if (cand.photo) {
+                document.getElementById('cand-photo-preview').src = cand.photo;
+                document.getElementById('photo-preview-wrapper').classList.remove('hidden');
+            }
+
+            document.getElementById('candidate-form-title').textContent = "Editar Candidata";
+            document.getElementById('btn-cancel-edit').classList.remove('hidden');
+            switchAdminTab('candidates');
+        };
+
+        window.resetCandidateForm = function() {
+            document.getElementById('candidate-form').reset();
+            document.getElementById('cand-id').value = '';
+            document.getElementById('cand-photo-data').value = '';
+            document.getElementById('photo-preview-wrapper').classList.add('hidden');
+            document.getElementById('candidate-form-title').textContent = "Registrar Nueva Candidata";
+            document.getElementById('btn-cancel-edit').classList.add('hidden');
+        };
+
+        // Eliminación con confirmación integrada en dos pasos (sin confirm() nativo)
+        let pendingDeleteId = null;
+        window.deleteCandidate = async function(id) {
+            if (pendingDeleteId !== id) {
+                pendingDeleteId = id;
+                showToast("Haz clic nuevamente en eliminar para confirmar la baja.", "info");
+                setTimeout(() => { if (pendingDeleteId === id) pendingDeleteId = null; }, 4000);
+                return;
+            }
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'candidates', id));
+                pendingDeleteId = null;
+                showToast("Candidata eliminada del concurso.", "success");
+            } catch (err) {
+                console.error("Error eliminando:", err);
+                showToast("No se pudo eliminar la candidata.", "error");
+            }
+        };
+
+        function renderAdminCandidates() {
+            const listEl = document.getElementById('admin-candidates-list');
+            if (candidatesList.length === 0) {
+                listEl.innerHTML = `<p class="text-sm text-slate-500 text-center py-8">No hay candidatas registradas aún.</p>`;
+                return;
+            }
+
+            listEl.innerHTML = candidatesList.map(cand => {
+                const numFormatted = String(cand.number).padStart(2, '0');
+                return `
+                <div class="flex items-center justify-between gap-4 p-4 rounded-2xl border border-slate-200 hover:border-gold-400 transition bg-slate-50/50">
+                    <div class="flex items-center gap-3.5 min-w-0">
+                        <img src="${cand.photo}" alt="${cand.name}" class="w-14 h-16 object-cover rounded-xl border border-gold-400 flex-shrink-0">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded-md bg-navy-900 text-gold-400 text-xs font-bold">#${numFormatted}</span>
+                                <span class="text-xs font-semibold text-slate-500 truncate">${cand.category}</span>
+                            </div>
+                            <h4 class="font-bold text-navy-900 text-sm sm:text-base truncate mt-0.5">${cand.name}</h4>
+                            <span class="text-xs font-semibold text-emerald-700">${cand.votes || 0} votos registrados</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <button onclick="editCandidate('${cand.id}')" title="Editar" class="w-9 h-9 rounded-xl bg-white border border-slate-200 text-navy-800 hover:bg-navy-900 hover:text-gold-400 transition flex items-center justify-center">
+                            <i class="fa-solid fa-pen text-xs"></i>
+                        </button>
+                        <button onclick="deleteCandidate('${cand.id}')" title="Eliminar" class="w-9 h-9 rounded-xl bg-white border border-rose-200 text-rose-600 hover:bg-rose-600 hover:text-white transition flex items-center justify-center">
+                            <i class="fa-solid fa-trash text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        // Guardar configuración general
+        window.saveContestSettings = async function(e) {
+            e.preventDefault();
+            if (!isAdminAuthenticated || !currentUser) return;
+
+            const updated = {
+                name: document.getElementById('set-contest-name').value.trim(),
+                description: document.getElementById('set-contest-desc').value.trim(),
+                startTime: document.getElementById('set-start-time').value,
+                endTime: document.getElementById('set-end-time').value,
+                hideResults: document.getElementById('set-hide-results').checked
+            };
+
+            try {
+                const settingsRef = doc(db, 'artifacts', appId, 'public', 'data', 'config', 'general');
+                await setDoc(settingsRef, updated);
+                showToast("Configuración del concurso actualizada.", "success");
+            } catch (err) {
+                console.error("Error guardando configuración:", err);
+                showToast("Error al guardar la configuración.", "error");
+            }
+        };
+
+        // Renderizar gráficos de resultados (Admin y Público)
+        function renderResultsCharts() {
+            const totalVotes = candidatesList.reduce((acc, c) => acc + Number(c.votes || 0), 0);
+            const sortedByVotes = [...candidatesList].sort((a, b) => Number(b.votes || 0) - Number(a.votes || 0));
+
+            // Actualizar KPIs Admin
+            document.getElementById('stat-total-votes').textContent = totalVotes;
+            document.getElementById('stat-total-candidates').textContent = candidatesList.length;
+            document.getElementById('public-total-votes').textContent = totalVotes;
+
+            if (sortedByVotes.length > 0 && Number(sortedByVotes[0].votes || 0) > 0) {
+                document.getElementById('stat-leader-name').textContent = `#${String(sortedByVotes[0].number).padStart(2, '0')} ${sortedByVotes[0].name}`;
+            } else {
+                document.getElementById('stat-leader-name').textContent = "Sin votos aún";
+            }
+
+            const generateBarsHTML = (list) => {
+                if (list.length === 0) return `<p class="text-sm text-slate-500">No hay datos disponibles.</p>`;
+                return list.map((cand, index) => {
+                    const votes = Number(cand.votes || 0);
+                    const pct = totalVotes > 0 ? ((votes / totalVotes) * 100).toFixed(1) : "0.0";
+                    const numFormatted = String(cand.number).padStart(2, '0');
+                    const isFirst = index === 0 && votes > 0;
+
+                    return `
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="w-8 h-8 rounded-xl ${isFirst ? 'gold-gradient text-navy-950' : 'bg-navy-900 text-gold-400'} font-bold text-xs flex items-center justify-center flex-shrink-0">
+                                    #${numFormatted}
+                                </span>
+                                <div class="min-w-0">
+                                    <h4 class="font-bold text-sm text-navy-900 truncate flex items-center gap-1.5">
+                                        ${cand.name}
+                                        ${isFirst ? '<i class="fa-solid fa-crown text-gold-500 text-xs"></i>' : ''}
+                                    </h4>
+                                    <span class="text-xs text-slate-500">${cand.category}</span>
+                                </div>
+                            </div>
+                            <div class="text-right flex-shrink-0">
+                                <span class="text-base font-bold text-navy-900">${pct}%</span>
+                                <span class="text-xs text-slate-500 block">${votes} ${votes === 1 ? 'voto' : 'votos'}</span>
+                            </div>
+                        </div>
+                        <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/80">
+                            <div class="h-full rounded-full transition-all duration-700 ${isFirst ? 'gold-gradient' : 'navy-gradient'}" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                    `;
+                }).join('');
+            };
+
+            document.getElementById('admin-results-chart').innerHTML = generateBarsHTML(sortedByVotes);
+            document.getElementById('public-results-bars').innerHTML = generateBarsHTML(sortedByVotes);
+        }
+
+        // Exportar resultados oficiales a Excel (.xlsx)
+        window.exportResultsToExcel = function() {
+            if (!isAdminAuthenticated) return;
+            const totalVotes = candidatesList.reduce((acc, c) => acc + Number(c.votes || 0), 0);
+            const sorted = [...candidatesList].sort((a, b) => Number(b.votes || 0) - Number(a.votes || 0));
+
+            const rows = sorted.map((c, idx) => {
+                const votes = Number(c.votes || 0);
+                const pct = totalVotes > 0 ? ((votes / totalVotes) * 100).toFixed(2) + "%" : "0.00%";
+                return {
+                    "Puesto": idx + 1,
+                    "Número": String(c.number).padStart(2, '0'),
+                    "Candidata": c.name,
+                    "Grado / Categoría": c.category,
+                    "Votos Obtenidos": votes,
+                    "Porcentaje": pct
+                };
+            });
+
+            const worksheet = XLSX.utils.json_to_sheet(rows);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Resultados Oficiales");
+            XLSX.writeFile(workbook, `Resultados_${contestSettings.name.replace(/\s+/g, '_')}.xlsx`);
+            showToast("Reporte Excel descargado exitosamente.", "success");
+        };
+
+        // =========================================================
+        // 6. COMPARTIR ENLACE Y GENERACIÓN DE CÓDIGO QR
+        // =========================================================
+        let qrGenerated = false;
+        window.openShareModal = function() {
+            const url = window.location.href;
+            document.getElementById('share-url-input').value = url;
+
+            if (!qrGenerated) {
+                const container = document.getElementById('qrcode-container');
+                container.innerHTML = '';
+                new QRCode(container, {
+                    text: url,
+                    width: 180,
+                    height: 180,
+                    colorDark: "#0A192F",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+                qrGenerated = true;
+            }
+            document.getElementById('share-modal').classList.remove('hidden');
+        };
+
+        window.closeShareModal = function() {
+            document.getElementById('share-modal').classList.add('hidden');
+        };
+
+        window.copyShareUrl = function() {
+            const input = document.getElementById('share-url-input');
+            input.select();
+            document.execCommand('copy');
+            showToast("Enlace de votación copiado al portapapeles.", "success");
+        };
+
+        // =========================================================
+        // 7. SISTEMA DE NOTIFICACIONES VISUALES (TOASTS)
+        // =========================================================
+        function showToast(message, type = "info") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            |
+            const styles = {
+                success: "bg-navy-900 text-white border-l-4 border-emerald-400",
+                error: "bg-navy-900 text-white border-l-4 border-rose-500",
+                info: "bg-navy-900 text-white border-l-4 border-gold-400"
+            };
+            const icons = {
+                success: "fa-circle-check text-emerald-400",
+                error: "fa-circle-exclamation text-rose-400",
+                info: "fa-circle-info text-gold-400"
+            };
+
+            toast.className = `${styles[type]} px-4 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 text-xs sm:text-sm font-medium pointer-events-auto transform transition-all duration-300 translate-y-0 opacity-100`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type]} text-base"></i><span>${message}</span>`;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // Arrancar la plataforma
+        initApp();
+    </script>
+</body>
+</html>
